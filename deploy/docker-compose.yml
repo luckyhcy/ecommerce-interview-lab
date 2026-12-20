@@ -7,8 +7,8 @@ services:
       MYSQL_PASSWORD: app
       MYSQL_ROOT_PASSWORD: root
     command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
-    ports:
-      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
       interval: 5s
@@ -22,8 +22,6 @@ services:
     volumes:
       - ./redis.conf:/usr/local/etc/redis/redis.conf:ro
       - redis-data:/data
-    ports:
-      - "6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -39,9 +37,6 @@ services:
 
   rabbitmq:
     image: rabbitmq:3-management
-    ports:
-      - "5672:5672"
-      - "15672:15672"
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
@@ -59,8 +54,13 @@ services:
       DB_HOST: mysql
       REDIS_HOST: redis
       RABBIT_HOST: rabbitmq
-    ports:
-      - "8000:8000"
+      RUN_MIGRATIONS: "1"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
     depends_on:
       mysql:
         condition: service_healthy
@@ -80,12 +80,9 @@ services:
       DB_HOST: mysql
       REDIS_HOST: redis
       RABBIT_HOST: rabbitmq
+      RUN_MIGRATIONS: "0"
     depends_on:
-      mysql:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      rabbitmq:
+      api:
         condition: service_healthy
 
   nginx:
@@ -98,4 +95,5 @@ services:
       - api
 
 volumes:
+  mysql-data:
   redis-data:

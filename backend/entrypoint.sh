@@ -19,6 +19,8 @@ wait(os.environ.get("REDIS_HOST", "redis"), int(os.environ.get("REDIS_PORT", "63
 wait(os.environ.get("RABBIT_HOST", "rabbitmq"), int(os.environ.get("RABBIT_PORT", "5672")), "rabbitmq")
 PY
 
-alembic upgrade head
-python -m app.seed
+if [ "${RUN_MIGRATIONS:-1}" = "1" ]; then
+  alembic upgrade head
+  python -m app.seed
+fi
 exec "$@"
