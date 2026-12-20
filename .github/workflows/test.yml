@@ -32,4 +32,15 @@ jobs:
             git fetch origin
             git reset --hard origin/main
             docker compose -f deploy/docker-compose.yml up -d --build
-            curl -fsS http://127.0.0.1:8080/health
+            docker compose -f deploy/docker-compose.yml up -d --force-recreate --no-deps nginx
+            ok=0
+            i=0
+            while [ "$i" -lt 10 ]; do
+              if curl -fsS http://127.0.0.1:8080/health; then
+                ok=1
+                break
+              fi
+              i=$((i + 1))
+              sleep 3
+            done
+            test "$ok" = 1
